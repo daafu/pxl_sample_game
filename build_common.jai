@@ -4,6 +4,7 @@
 #import "File_Utilities";
 Process :: #import "Process";
 #load "../pxl/build_notices.jai";
+#load "../pxl/build_desktop.jai";
 S :: #import "String";
 
 stage :: (source: string, dest: string) {
@@ -83,12 +84,11 @@ sample :: (web: bool) {
     command: string;
     result: Process.Process_Result;
     game: Workspace;
-    opt: Build_Options;
+    opt := get_build_options();
 
     set_build_options_dc(.{do_output = false});
     out = ifx web then "build/web" else "build/desktop";
     assert(make_directory_if_it_does_not_exist(out, recursive = true));
-    stage_game_notices(out, web, root = "../pxl");
 
     // The asset workspace runs on the host, even when compiling the game for WASM.
     array_add(*paths, "../pxl/modules");
@@ -98,6 +98,19 @@ sample :: (web: bool) {
         array_add(*paths, it);
     }
 
+    opt.import_path = paths;
+    opt.output_path = out;
+    args := opt.compile_time_command_line;
+
+    if !web && args.count {
+        assert(args.count == 1 && args[0] == "reload", "Expected: jai build_desktop.jai [- reload]");
+        assert(file_exists("build/desktop/workshop.pak"), "Run jai build_desktop.jai first");
+        build_game_library(opt, "main.jai");
+
+        return;
+    }
+
+    stage_game_notices(out, web, root = "../pxl");
     cook = compiler_create_workspace("Workshop assets");
     host = get_build_options(cook);
     copy_commonly_propagated_fields(get_build_options(), *host);
@@ -115,14 +128,9 @@ sample :: (web: bool) {
     assert(result.exit_code == 0, "Could not build workshop assets");
     assert(copy_file("build/workshop.pak", tprint("%/workshop.pak", out)));
 
-    game = compiler_create_workspace("Timber & Twine");
-    opt = get_build_options(game);
-    copy_commonly_propagated_fields(get_build_options(), *opt);
-    opt.import_path = paths;
-    opt.output_path = out;
-    opt.output_executable_name = "workshop";
-
     if web {
+        game = compiler_create_workspace("Timber & Twine");
+
         for name: string.["splash", "runtime", "input", "audio", "webgl", "resources", "records"] {
             stage(tprint("../pxl/modules/PXL/web/%.js", name), tprint("%/%.js", out, name));
         }
@@ -143,24 +151,11 @@ sample :: (web: bool) {
         opt.dead_code_elimination = .ALL;
         opt.additional_linker_arguments = .["--stack-first", "-z", "stack-size=1048576", "--wrap=memcmp",
             "--wrap=strlen", "--strip-all", "--no-export-dynamic", "--export=main", "--export=pxl_frame", "--export=pxl_input"];
-    }
-    else {
-        #if OS == .WINDOWS {
-            stage("../pxl/modules/SDL3/win64/SDL3.dll", "build/desktop/SDL3.dll");
-        }
-
-        #if OS == .LINUX {
-            stage("../pxl/modules/SDL3/linux64/libSDL3.so.0", "build/desktop/libSDL3.so.0");
-        }
-    }
-
-    set_build_options(opt, game);
-
-    if web {
+        set_build_options(opt, game);
         remap_import(game, "*", "Default_Allocator", "Web_Allocator");
         compile(game, "main.jai", "build/web/pxl.wasm");
     }
     else {
-        add_build_file("main.jai", game);
+        build_game_library(opt, "main.jai");
     }
 }

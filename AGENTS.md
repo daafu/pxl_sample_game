@@ -25,7 +25,7 @@ Consult the local Jai installation for guidance that matches the installed compi
 - Leave one blank line after a closing brace, except before another closing brace or a related branch such as `else if`, `else`, `catch`, or `finally`. Keep those lines together.
 - Never use consecutive blank lines. When spacing rules overlap, one blank line satisfies them all.
 - Separate consecutive `case` branches with one blank line, including fallthrough and default cases.
-- Group local declarations at the beginning of their scope. Inner blocks may declare their own locals. Keep order-sensitive work at its original execution point by declaring the type first and assigning later.
+- Early local declarations are fine. Declare a local near its first use when that makes the code easier to follow, especially after early returns or in a later stage of a procedure. Preserve evaluation order.
 - Put a space after commas and semicolons when another token follows on the same line.
 - Put a space on both sides of binary arithmetic, shift, bitwise, comparison, and logical operators, including inside parentheses and subscripts. Keep unary signs and pointer operators attached to their operands.
 - Always space equality, inequality, and assignment operators on both sides, including in struct literals, named arguments, and default values: `Style.{asset = asset, color = color, bold = bold}`.
@@ -40,4 +40,4 @@ Consult the local Jai installation for guidance that matches the installed compi
 - Use `.PLAY` and `.{x, y}` when the context supplies the type. Name the type when needed for clarity or inference.
 - Write conditions directly after `if` and `while`. Use parentheses to group subexpressions. Prefer early returns for invalid inputs and `continue` for skipped loop iterations.
 - Put `else` and `else if` on the line immediately below the preceding `}`, at the same indentation. Indent compile-time `#if` bodies like runtime branches.
-- Keep the existing module aliases in game code: `P` for PXL and `M` for Math. Place `defer` cleanup near the successful acquisition of the resource it releases.
+- Keep the existing module aliases in game code: `PXL` for PXL and `M` for Math. Place `defer` cleanup near the successful acquisition of the resource it releases.

@@ -8,40 +8,54 @@
 }
 
 check :: () {
-    b := new_bench(42);
+    b := opening_bench(42);
+    b.y = landing(*b);
+    assert(b.y == ROWS - 1 && settle(*b) == 1);
+    b = new_bench(42);
 
-    for kind: 1..cuts.count {
-        p := cut(kind);
+    for 1..3 {
+        seen: [cuts.count]bool;
+
+        for 1..cuts.count {
+            index := b.current.kind - 1;
+            assert(!seen[index]);
+            seen[index] = true;
+            spawn(*b);
+        }
+    }
+
+    for p: cuts {
         q := p;
 
         for 1..4 {
             q = turned(q);
 
-            for i: 0..q.count - 1 {
-                c := q.cells[i];
+            for c: q.cells {
                 assert(c.x >= 0 && c.x < q.width && c.y >= 0 && c.y < q.height);
             }
         }
 
-        for i: 0..q.count - 1 {
+        for i: 0..q.cells.count - 1 {
             assert(q.cells[i].x == p.cells[i].x && q.cells[i].y == p.cells[i].y);
         }
     }
 
-    b.current = turned(cut(3));
+    b.current = turned(cuts[0]);
     b.x = 8;
     assert(!slide(*b, 1, 0));
-    assert(turn(*b) && b.x == 6);
-    b.current = turned(cut(1));
+    assert(turn(*b) && b.x == 5);
+    b.y = ROWS - 1;
+    assert(turn(*b) && b.y == ROWS - 4);
+    b.current = cuts[1];
 
     for y: 12..13 {
-        for x: 0..7 {
+        for x: 0..6 {
             b.board[y][x] = 3;
         }
     }
 
     b.board[11][0] = 2;
-    b.x = 8;
+    b.x = 7;
     b.y = landing(*b);
     assert(b.y == 12);
     assert(settle(*b) == 2);

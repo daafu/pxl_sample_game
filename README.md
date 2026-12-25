@@ -17,22 +17,40 @@ Keep `pxl/` and `pxl_sample_game/` side by side. Use a full Jai installation
 with `jai` on PATH. The build uses the sibling checkout's modules, SDL3,
 web host and game notices. The sample includes its own font at
 `resources/fonts/APL333.ttf`.
-It does not require a previous PXL build or a prebuilt pack. Run the two
-builds sequentially because they share the host asset tool and cache.
+For desktop, run `jai build.jai` once in `../pxl` to build the host.
+Rebuild it when the framework or Jai compiler changes. The sample builds
+its own game library and pack. Web builds are independent of the desktop
+host. Run the two sample builds sequentially because they share the asset
+tool and cache.
 
 **Windows x64** (PowerShell, with the Windows SDK and MSVC tools):
 
 ```powershell
 jai build_desktop.jai -quiet
-.\build\desktop\workshop.exe
+..\pxl\build\pxl.exe .\build\desktop\game.dll
 ```
 
 **Linux x64** (Vulkan and ALSA):
 
 ```sh
 jai build_desktop.jai -quiet
-./build/desktop/workshop
+../pxl/build/pxl ./build/desktop/game.so
 ```
+
+Keep `game.dll` or `game.so` and `workshop.pak` together. SDL3 stays
+beside the host in `../pxl/build`.
+
+While playing in a desktop debug build, save a `.jai` file to recompile
+the game library. Keep `jai` on the host's PATH. Press **Shift-F1** for help,
+**Shift-F5** to toggle automatic compilation, or **Shift-~** for the log.
+Compiler errors appear in the terminal. Fix the error and save again.
+
+The host keeps the board, score, timers and playback when `Game_State` is
+compatible. Changing its layout or bumping `game.state_version` resets the game
+to the title screen. With automatic compilation off, run
+`jai build_desktop.jai - reload` to rebuild just the library. Pass
+`--no-reload` before the library path to disable both watchers. For asset
+changes, stop the game and run the full build.
 
 **Browser** (WASM64 and WebGL 1):
 
@@ -64,7 +82,7 @@ Landscape orientation works best on phones. Serve `.wasm` as
 
 - [main.jai](main.jai) owns the PXL callbacks, async asset loading, input,
   timing, audio and saved score. The same code runs on desktop and web.
-- [puzzle.jai](puzzle.jai) handles the shuffled bag of nine cuts, wall and
+- [puzzle.jai](puzzle.jai) handles the seven tetrominoes (I, O, T, S, Z, J, L), wall and
   floor adjustments, shadow position, compaction, orders and scoring.
   Run `jai test.jai -quiet` for the standalone simulation checks.
 - [paint.jai](paint.jai) draws the room, twilight view, controls, commission

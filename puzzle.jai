@@ -9,36 +9,28 @@ Cell :: struct {
 
 Piece :: struct {
     kind: int;
-    count: int;
     width: int;
     height: int;
-    cells: [5]Cell;
+    cells: [4]Cell;
 }
 
-// Each digit encodes a cell of a three-by-three template, in reading order.
-cuts :: string.["01", "013", "012", "01346", "02345", "13457", "03678", "01458", "0134"];
-
-cut :: (kind: int) -> Piece {
-    p := Piece.{kind = kind};
-
-    for digit: cuts[kind - 1] {
-        n := cast(int)digit - 48;
-        p.cells[p.count] = .{n % 3, n / 3};
-        p.width = max(p.width, n % 3 + 1);
-        p.height = max(p.height, n / 3 + 1);
-        p.count += 1;
-    }
-
-    return p;
-}
+// I, O, T, S, Z, J, L. Kind zero is reserved for empty board cells.
+cuts :: Piece.[
+    .{1, 4, 1, .[.{0, 0}, .{1, 0}, .{2, 0}, .{3, 0}]},
+    .{2, 2, 2, .[.{0, 0}, .{1, 0}, .{0, 1}, .{1, 1}]},
+    .{3, 3, 2, .[.{1, 0}, .{0, 1}, .{1, 1}, .{2, 1}]},
+    .{4, 3, 2, .[.{1, 0}, .{2, 0}, .{0, 1}, .{1, 1}]},
+    .{5, 3, 2, .[.{0, 0}, .{1, 0}, .{1, 1}, .{2, 1}]},
+    .{6, 3, 2, .[.{0, 0}, .{0, 1}, .{1, 1}, .{2, 1}]},
+    .{7, 3, 2, .[.{2, 0}, .{0, 1}, .{1, 1}, .{2, 1}]}
+];
 
 turned :: (p: Piece) -> Piece {
     q := p;
     q.width = p.height;
     q.height = p.width;
 
-    for i: 0..p.count - 1 {
-        c := p.cells[i];
+    for c, i: p.cells {
         q.cells[i] = .{p.height - 1 - c.y, c.x};
     }
 
@@ -69,11 +61,11 @@ delivery :: string.["Birdhouse", "Footstool", "Bookcase"];
 
 draw_cut :: (b: *Bench) -> Piece {
     index: int;
-    kind: int;
+    cut_index: int;
 
     if !b.left {
         for * b.bag {
-            it.* = it_index + 1;
+            it.* = it_index;
         }
 
         b.left = cuts.count;
@@ -81,11 +73,11 @@ draw_cut :: (b: *Bench) -> Piece {
 
     b.seed = b.seed * 1664525 + 1013904223;
     index = cast(int)(b.seed >> 8) % b.left;
-    kind = b.bag[index];
+    cut_index = b.bag[index];
     b.left -= 1;
     b.bag[index] = b.bag[b.left];
 
-    return cut(kind);
+    return cuts[cut_index];
 }
 
 fits :: (b: *Bench, p: Piece, x: int, y: int) -> bool {
@@ -93,9 +85,7 @@ fits :: (b: *Bench, p: Piece, x: int, y: int) -> bool {
         return false;
     }
 
-    for i: 0..p.count - 1 {
-        c := p.cells[i];
-
+    for c: p.cells {
         if b.board[y + c.y][x + c.x] {
             return false;
         }
@@ -114,8 +104,23 @@ spawn :: (b: *Bench) {
 
 new_bench :: (seed: u32) -> Bench {
     b := Bench.{seed = seed};
-    b.next = draw_cut(*b);
+    // Reserve the first bag's I piece for the opening gap.
+    b.next = cuts[0];
+    b.left = cuts.count - 1;
+
+    for i: 0..b.left - 1 {
+        b.bag[i] = i + 1;
+    }
+
     spawn(*b);
+
+    return b;
+}
+
+opening_bench :: (seed: u32) -> Bench {
+    b := new_bench(seed);
+    b.board[13] = .[2, 2, 0, 0, 0, 0, 6, 6, 6];
+    b.board[12] = .[2, 2, 0, 0, 0, 0, 6, 0, 0];
 
     return b;
 }
@@ -134,7 +139,13 @@ slide :: (b: *Bench, dx: int, dy: int) -> bool {
 turn :: (b: *Bench) -> bool {
     p := turned(b.current);
 
-    for offset: Cell.[.{0, 0}, .{-1, 0}, .{1, 0}, .{-2, 0}, .{2, 0}, .{0, -1}, .{0, -2}] {
+    for offset: Cell.[.{0, 0}, .{-1, 0}, .{1, 0}, .{-2, 0}, .{2, 0}, .{0, -1}, .{0, -2},
+        .{-3, 0}, .{3, 0}, .{0, -3}] {
+        // Only the beam can need three cells of clearance at a wall or floor.
+        if ((offset.x == -3 || offset.x == 3) && p.width != 4) || (offset.y == -3 && p.height != 4) {
+            continue;
+        }
+
         if !fits(b, p, b.x + offset.x, b.y + offset.y) {
             continue;
         }
@@ -171,8 +182,7 @@ settle :: (b: *Bench, shelves: []Shelf = .{}) -> int {
     cleared: int;
     empty: [COLS]int;
 
-    for i: 0..b.current.count - 1 {
-        c := b.current.cells[i];
+    for c: b.current.cells {
         b.board[b.y + c.y][b.x + c.x] = b.current.kind;
     }
 
