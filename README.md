@@ -29,7 +29,7 @@ build. After an asset change, rebuild the pack and then the target.
 
 | Command | Purpose and output |
 | --- | --- |
-| `jai build_assets.jai` | Builds and runs the audio generator, then uses PXL’s prebuilt Respack CLI to generate the font and write `build/res.pak` for both targets. |
+| `jai build_assets.jai` | Builds and runs the audio generator, then uses PXL’s prebuilt Respack CLI to generate the font, pack the sprites and write `build/res.pak` for both targets. |
 | `jai build_desktop.jai` | Compiles `src/main.jai` into `build/desktop/game.dll` or `build/desktop/game.so` and stages the pack and notices alongside it. Launch it with PXL’s desktop host. |
 | `jai build_desktop.jai - reload` | Recompiles only the game library during play. Requires an existing desktop build and leaves its mounted pack untouched. |
 | `jai build_web.jai` | Builds the optimized WASM64 game in `build/web/` and creates `build/web.zip` for portal upload. Requires Python 3. |
@@ -111,8 +111,12 @@ Landscape orientation works best on phones. Serve `.wasm` as
   timing, audio and saved score. The same code runs on desktop and web.
 - [src/puzzle.jai](src/puzzle.jai) handles the seven tetrominoes (I, O, T, S, Z, J, L), wall and
   floor adjustments, shadow position, compaction, orders and scoring.
-- [src/paint.jai](src/paint.jai) draws the room, twilight view, controls, commission
-  illustrations, beveled pieces and wood chips using PXL shapes and text.
+- [src/paint.jai](src/paint.jai) draws the workshop, controls, orders, pieces and
+  wood chips with `PXL.draw_sprite`. Text and progress indicators stay dynamic.
+- [resources/workshop.sp](resources/workshop.sp) packs the PNGs in
+  [resources/sprites/](resources/sprites/) into one atlas. To replace a sprite,
+  keep the filename and dimensions, run `jai build_assets.jai`, then rebuild
+  the desktop or web game.
 - [src/assets.jai](src/assets.jai) composes a looping 28.8-second waltz and five
   effects as PCM. Sound generation checks the source timestamp.
 

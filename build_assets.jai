@@ -24,5 +24,7 @@
     assert(sound.type == .EXITED && sound.exit_code == 0, "Audio generation failed");
     respack("font", "resources/fonts/APL333.ttf",
         "build/assets/apl333.png", "build/assets/apl333.fnt", "40", "8");
+    respack("spritepack", "resources/workshop.sp", "build/assets/workshop");
+    respack("premultalpha", "build/assets/workshop");
     respack("resourcepack", "build/assets", "build/res.pak");
 }

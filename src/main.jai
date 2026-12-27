@@ -30,7 +30,7 @@ Game_State :: struct {
 }
 
 // Transient references into the runtime's asset registry.
-font, waltz, tap, click, join, bell, finish: *PXL.Asset;
+atlas, font, waltz, tap, click, join, bell, finish: *PXL.Asset;
 
 Chip :: struct {
     x: float;
@@ -96,6 +96,7 @@ start :: (state: *Game_State) -> PXL.Result {
 }
 
 bind_assets :: (lookup: (string) -> *PXL.Asset) {
+    atlas = lookup("workshop.sp");
     font = lookup("apl333.fnt");
     waltz = lookup("waltz.wav");
     tap = lookup("tap.wav");
