@@ -17,11 +17,34 @@ Keep `pxl/` and `pxl_sample_game/` side by side. Use a full Jai installation
 with `jai` on PATH. The build uses the sibling checkout's modules, SDL3,
 web host and game notices. The sample includes its own font at
 `resources/fonts/APL333.ttf`.
-For desktop, run `jai build.jai` once in `../pxl` to build the host.
-Rebuild it when the framework or Jai compiler changes. The sample builds
-its own game library and pack. Web builds are independent of the desktop
-host. Run the two sample builds sequentially because they share the asset
-tool and cache.
+Run `jai build_respack.jai` in `../pxl` to build the optimized Respack tool.
+For desktop, also run `jai build.jai` in `../pxl` to build the host.
+Rebuild the tools when the framework or Jai compiler changes.
+
+### Build scripts
+
+Run these commands from the sample game root. **Build the assets first**,
+then choose desktop or web. After a code change, rerun just the target
+build. After an asset change, rebuild the pack and then the target.
+
+| Command | Purpose and output |
+| --- | --- |
+| `jai build_assets.jai` | Builds and runs the audio generator, then uses PXL’s prebuilt Respack CLI to generate the font and write `build/res.pak` for both targets. |
+| `jai build_desktop.jai` | Compiles `src/main.jai` into `build/desktop/game.dll` or `build/desktop/game.so` and stages the pack and notices alongside it. Launch it with PXL’s desktop host. |
+| `jai build_desktop.jai - reload` | Recompiles only the game library during play. Requires an existing desktop build and leaves its mounted pack untouched. |
+| `jai build_web.jai` | Builds the optimized WASM64 game in `build/web/` and creates `build/web.zip` for portal upload. Requires Python 3. |
+
+[build_common.jai](build_common.jai) is loaded by the three build scripts.
+It sets up compiler workspaces, copies the existing pack and runtime files,
+and packages the web build. Run `jai src/test.jai -quiet` to check the
+puzzle simulation independently of the game builds.
+
+The asset build reports progress and total elapsed time. Use
+`jai build_assets.jai -quiet - --quiet` to suppress progress and compiler output.
+Delete `build/assets/` before rebuilding assets to force fresh generation
+after changing font settings.
+
+### Build and run
 
 **Windows x64** (PowerShell, with the Windows SDK and MSVC tools):
 
@@ -37,7 +60,7 @@ jai build_desktop.jai -quiet
 ../pxl/build/pxl ./build/desktop/game.so
 ```
 
-Keep `game.dll` or `game.so` and `workshop.pak` together. SDL3 stays
+Keep `game.dll` or `game.so` and `res.pak` together. SDL3 stays
 beside the host in `../pxl/build`.
 
 While playing in a desktop debug build, save a `.jai` file to recompile
@@ -50,9 +73,13 @@ compatible. Changing its layout or bumping `game.state_version` resets the game
 to the title screen. With automatic compilation off, run
 `jai build_desktop.jai - reload` to rebuild just the library. Pass
 `--no-reload` before the library path to disable both watchers. For asset
-changes, stop the game and run the full build.
+changes, stop the game, run `jai build_assets.jai`, then rebuild the target.
 
 **Browser** (WASM64 and WebGL 1):
+
+The web build uses Python 3 (`py -3` on Windows, `python3` on Linux) to
+create `build/web.zip`. Upload this ZIP to the portal as an HTML5 game.
+It contains `index.html` at the archive root. Use `build/web/` for local testing.
 
 ```powershell
 jai build_web.jai -quiet
@@ -80,22 +107,14 @@ Landscape orientation works best on phones. Serve `.wasm` as
 
 ## Read the example
 
-- [main.jai](main.jai) owns the PXL callbacks, async asset loading, input,
+- [src/main.jai](src/main.jai) owns the PXL callbacks, async asset loading, input,
   timing, audio and saved score. The same code runs on desktop and web.
-- [puzzle.jai](puzzle.jai) handles the seven tetrominoes (I, O, T, S, Z, J, L), wall and
+- [src/puzzle.jai](src/puzzle.jai) handles the seven tetrominoes (I, O, T, S, Z, J, L), wall and
   floor adjustments, shadow position, compaction, orders and scoring.
-  Run `jai test.jai -quiet` for the standalone simulation checks.
-- [paint.jai](paint.jai) draws the room, twilight view, controls, commission
+- [src/paint.jai](src/paint.jai) draws the room, twilight view, controls, commission
   illustrations, beveled pieces and wood chips using PXL shapes and text.
-- [assets.jai](assets.jai) composes a looping 28.8-second waltz and five
-  effects as PCM, then uses Respack's Jai API to build an APL333 distance
-  field font and `workshop.pak`. Edit the score here and rebuild. Sound
-  generation checks the source timestamp; Respack caches the font. Delete
-  `build/assets/` to force fresh generation after changing font settings.
-- [build_common.jai](build_common.jai) builds and runs the host asset tool,
-  then compiles the game against `../pxl/modules`. The web build stages
-  PXL's browser scripts including the BadCastle splash, alongside the
-  sample's own [index.html](index.html). No SDL calls or game logic in JS.
+- [src/assets.jai](src/assets.jai) composes a looping 28.8-second waltz and five
+  effects as PCM. Sound generation checks the source timestamp.
 
 Keep the contents of `build/desktop/` or `build/web/` together, including
 `THIRD_PARTY_NOTICES.txt`. These builds are for internal testing. The asset tool,

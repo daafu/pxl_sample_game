@@ -1,18 +1,9 @@
 #import "Basic";
 #import "File";
 #import "File_Utilities";
-Pack :: #import "Respack";
 M :: #import "Math";
 
-main :: () {
-    assert(make_directory_if_it_does_not_exist("build/assets", recursive = true));
-    assert(Pack.font("resources/fonts/APL333.ttf",
-        "build/assets/apl333.png", "build/assets/apl333.fnt", 40, 8));
-    compose();
-    assert(Pack.resourcepack("build/assets", "build/workshop.pak"));
-}
-
-// Original mono score and percussion. All synthesis happens in the host tool.
+// Original mono score and percussion generated during the asset build.
 RATE :: 24000;
 
 Wave :: struct {
@@ -62,8 +53,8 @@ save :: (path: string, samples: []float) {
     assert(write_entire_file(path, bytes, count + 44));
 }
 
-compose :: () {
-    stamp := file_modtime_and_size("assets.jai");
+main :: () {
+    stamp := file_modtime_and_size("src/assets.jai");
 
     for name: string.["waltz", "turn", "tap", "join", "bell", "finish"] {
         beat :: 7200;

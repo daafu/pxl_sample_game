@@ -1,5 +1,5 @@
 #import "Basic";
-#load "../pxl/modules/PXL_Game/entry.jai";
+PXL :: #import "PXL";
 M :: #import "Math";
 #load "puzzle.jai";
 #load "paint.jai";
@@ -40,7 +40,7 @@ Chip :: struct {
     kind: int;
 }
 
-game :: Game_Description.{
+game :: PXL.Game_Description(Game_State).{
     org = "BadCastle", name = "Timber and Twine",
     init = start, update = update, render = paint,
     before_reload = before_reload, after_reload = after_reload
@@ -50,8 +50,10 @@ game :: Game_Description.{
     web_loading :: (active: bool) #foreign;
 }
 else {
+    S :: #import "String";
+
     development :: PXL.Development.{
-        source_root = #filepath,
+        source_root = #run S.path_strip_filename(S.trim_right(#filepath, "/\\")),
         command = .["jai", "build_desktop.jai", "-quiet", "-", "reload"]
     };
 }
@@ -81,7 +83,7 @@ start :: (state: *Game_State) -> PXL.Result {
     PXL.set_fixed_fps(0);
     PXL.input_simulate_dpad_with_analog(.FOUR_WAY);
 
-    result := PXL.asset_add_pack("workshop.pak");
+    result := PXL.asset_add_pack();
 
     if result != .SUCCESS {
         return result;
@@ -222,7 +224,7 @@ update :: (using state: *Game_State) {
     }
 
     if mode == .LOADING {
-        assert(!PXL.asset_errors_present(), "Failed to load workshop.pak");
+        assert(!PXL.asset_errors_present(), "Failed to load res.pak");
 
         if PXL.asset_load_progress() < 1 {
             return;
