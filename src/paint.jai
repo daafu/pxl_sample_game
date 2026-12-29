@@ -179,7 +179,7 @@ paint :: (using state: *Game_State) {
         return;
     }
 
-    // Cache the frequently drawn tiles once per game library, after the pack is ready.
+    // Cache the tiles until the atlas or game library is reloaded.
     if !tiles[1].spritepack {
         for i: 1..tiles.count - 1 {
             tiles[i] = sprite(tprint("tile_%.png", i));

@@ -25,24 +25,24 @@ Rebuild the tools when the framework or Jai compiler changes.
 
 Run these commands from the sample game root. **Build the assets first**,
 then choose desktop or web. After a code change, rerun just the target
-build. After an asset change, rebuild the pack and then the target.
+build. Desktop debug runs reload original asset edits while playing.
 
 | Command | Purpose and output |
 | --- | --- |
-| `jai build_assets.jai` | Builds and runs the audio generator, then uses PXL’s prebuilt Respack CLI to generate the font, pack the sprites and write `build/res.pak` for both targets. |
-| `jai build_desktop.jai` | Compiles `src/main.jai` into `build/desktop/game.dll` or `build/desktop/game.so` and stages the pack and notices alongside it. Launch it with PXL’s desktop host. |
-| `jai build_desktop.jai - reload` | Recompiles only the game library during play. Requires an existing desktop build and leaves its mounted pack untouched. |
+| `jai build_assets.jai` | Rebuilds changed audio, font and sprite inputs into `build/assets/` and packs the result into `build/res.pak`. |
+| `jai build_desktop.jai` | Compiles `src/main.jai` into `build/desktop/game.dll` or `build/desktop/game.so` and stages notices. The debug host reads `build/assets/` directly. |
+| `jai build_desktop.jai - reload` | Recompiles only the game library during play. Requires an existing desktop build and leaves mounted resources untouched. |
 | `jai build_web.jai` | Builds the optimized WASM64 game in `build/web/` and creates `build/web.zip` for portal upload. Requires Python 3. |
 
-[build_common.jai](build_common.jai) is loaded by the three build scripts.
+[build_common.jai](build_common.jai) is shared by the desktop and web builds.
 It sets up compiler workspaces, copies the existing pack and runtime files,
 and packages the web build. Run `jai src/test.jai -quiet` to check the
 puzzle simulation independently of the game builds.
 
 The asset build reports progress and total elapsed time. Use
 `jai build_assets.jai -quiet - --quiet` to suppress progress and compiler output.
-Delete `build/assets/` before rebuilding assets to force fresh generation
-after changing font settings.
+Delete `build/asset-cache/` to force fresh generation. The build owns and
+prunes `build/assets/`.
 
 ### Build and run
 
@@ -60,8 +60,8 @@ jai build_desktop.jai -quiet
 ../pxl/build/pxl ./build/desktop/game.so
 ```
 
-Keep `game.dll` or `game.so` and `res.pak` together. SDL3 stays
-beside the host in `../pxl/build`.
+Keep SDL3 beside the host in `../pxl/build`. For a packed `--no-reload`
+run, copy `build/res.pak` beside `game.dll` or `game.so` first.
 
 While playing in a desktop debug build, save a `.jai` file to recompile
 the game library. Keep `jai` on the host's PATH. Press **Shift-F1** for help,
@@ -72,8 +72,11 @@ The host keeps the board, score, timers and playback when `Game_State` is
 compatible. Changing its layout or bumping `game.state_version` resets the game
 to the title screen. With automatic compilation off, run
 `jai build_desktop.jai - reload` to rebuild just the library. Pass
-`--no-reload` before the library path to disable both watchers. For asset
-changes, stop the game, run `jai build_assets.jai`, then rebuild the target.
+`--no-reload` before the library path to disable all watchers.
+
+Edit a source PNG, WAV, `workshop.sp` or the font in `resources/` to trigger
+`jai build_assets.jai` automatically. The host keeps the current game
+and assets on a failed build. The `assets_reloaded` callback logs changes.
 
 **Browser** (WASM64 and WebGL 1):
 
@@ -115,10 +118,9 @@ Landscape orientation works best on phones. Serve `.wasm` as
   wood chips with `PXL.draw_sprite`. Text and progress indicators stay dynamic.
 - [resources/workshop.sp](resources/workshop.sp) packs the PNGs in
   [resources/sprites/](resources/sprites/) into one atlas. To replace a sprite,
-  keep the filename and dimensions, run `jai build_assets.jai`, then rebuild
-  the desktop or web game.
-- [src/assets.jai](src/assets.jai) composes a looping 28.8-second waltz and five
-  effects as PCM. Sound generation checks the source timestamp.
+  keep the filename and dimensions and save the PNG while playing.
+- [resources/sounds/](resources/sounds/) contains the looping waltz and five
+  sound effects. Each WAV is copied unchanged to the root of `build/assets/`.
 
 Keep the contents of `build/desktop/` or `build/web/` together, including
 `THIRD_PARTY_NOTICES.txt`. These builds are for internal testing. The asset tool,

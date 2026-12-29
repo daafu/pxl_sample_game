@@ -19,7 +19,7 @@ stage :: (source: string, dest: string) {
     }
 }
 
-compile :: (workspace: Workspace, source: string, wasm := "") -> bool {
+compile_web :: (workspace: Workspace, source: string, wasm: string) -> bool {
     names: [..]string;
 
     compiler_begin_intercept(workspace);
@@ -30,14 +30,12 @@ compile :: (workspace: Workspace, source: string, wasm := "") -> bool {
 
     add_build_file(source, workspace);
 
-    if wasm {
-        add_build_file("../pxl/modules/PXL/entry.jai", workspace);
-    }
+    add_build_file("../pxl/modules/PXL/entry.jai", workspace);
 
     while true {
         msg := compiler_wait_for_message();
 
-        if wasm && msg.kind == .FILE {
+        if msg.kind == .FILE {
             file := cast(*Message_File)msg;
             array_add(*names, copy_string(file.fully_pathed_filename));
         }
@@ -49,10 +47,6 @@ compile :: (workspace: Workspace, source: string, wasm := "") -> bool {
 
             break;
         }
-    }
-
-    if !wasm {
-        return true;
     }
 
     // Keep the lengths and basenames of diagnostic paths intact.
@@ -104,14 +98,19 @@ sample :: (web: bool) {
 
     if !web && args.count {
         assert(args.count == 1 && args[0] == "reload", "Expected: jai build_desktop.jai [- reload]");
-        assert(file_exists("build/desktop/res.pak"), "Run jai build_desktop.jai first");
         build_game_library(opt, "src/main.jai");
 
         return;
     }
 
-    assert(file_exists("build/res.pak"), "Missing build/res.pak. Run jai build_assets.jai first.");
-    stage("build/res.pak", tprint("%/res.pak", out));
+    if web || opt.array_bounds_check == .OFF {
+        assert(file_exists("build/res.pak"), "Missing build/res.pak. Run jai build_assets.jai first.");
+        stage("build/res.pak", tprint("%/res.pak", out));
+    }
+    else {
+        assert(is_directory("build/assets"), "Run jai build_assets.jai first.");
+    }
+
     stage_game_notices(out, web, root = "../pxl");
 
     if web {
@@ -142,7 +141,7 @@ sample :: (web: bool) {
         set_build_options(opt, game);
         remap_import(game, "*", "Default_Allocator", "Web_Allocator");
 
-        if !compile(game, "src/main.jai", "build/web/pxl.wasm") {
+        if !compile_web(game, "src/main.jai", "build/web/pxl.wasm") {
             return;
         }
 

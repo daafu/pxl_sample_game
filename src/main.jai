@@ -43,7 +43,7 @@ Chip :: struct {
 game :: PXL.Game_Description(Game_State).{
     org = "BadCastle", name = "Timber and Twine",
     init = start, update = update, render = paint,
-    before_reload = before_reload, after_reload = after_reload
+    before_reload = before_reload, after_reload = after_reload, assets_reloaded = assets_reloaded
 };
 
 #if OS == .WASM {
@@ -54,8 +54,30 @@ else {
 
     development :: PXL.Development.{
         source_root = #run S.path_strip_filename(S.trim_right(#filepath, "/\\")),
-        command = .["jai", "build_desktop.jai", "-quiet", "-", "reload"]
+        command = .["jai", "build_desktop.jai", "-quiet", "-", "reload"],
+        assets = .{source_root = "resources", output_root = "build/assets",
+            command = .["jai", "build_assets.jai", "-quiet", "-", "--quiet"]}
     };
+}
+
+assets_reloaded :: (state: *Game_State, changes: []PXL.Asset_Change) {
+    for changes {
+        PXL.log_msg(.INFO, "Workshop", "Asset %: %", it.kind, it.path);
+
+        if it.asset == atlas {
+            for *tiles {
+                it.* = .{};
+            }
+        }
+
+        if it.asset == waltz && state.music_started {
+            state.music = PXL.audio_play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
+
+            if state.mode != .PLAY {
+                PXL.audio_pause(state.music);
+            }
+        }
+    }
 }
 
 before_reload :: (state: *Game_State, restarting: bool) {
@@ -225,7 +247,7 @@ update :: (using state: *Game_State) {
     }
 
     if mode == .LOADING {
-        assert(!PXL.asset_errors_present(), "Failed to load res.pak");
+        assert(!PXL.asset_errors_present(), "Failed to load workshop assets");
 
         if PXL.asset_load_progress() < 1 {
             return;
