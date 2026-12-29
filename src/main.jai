@@ -54,7 +54,8 @@ else {
 
     development :: PXL.Development.{
         source_root = #run S.path_strip_filename(S.trim_right(#filepath, "/\\")),
-        command = .["jai", "build_desktop.jai", "-quiet", "-", "reload"],
+        command = .["jai", "build_desktop.jai", "-quiet", "-",
+            #run ifx PXL.OPTIMIZED then "reload-release" else "reload"],
         assets = .{source_root = "resources", output_root = "build/assets",
             command = .["jai", "build_assets.jai", "-quiet", "-", "--quiet"]}
     };

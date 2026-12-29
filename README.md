@@ -18,7 +18,7 @@ with `jai` on PATH. The build uses the sibling checkout's modules, SDL3,
 web host and game notices. The sample includes its own font at
 `resources/fonts/APL333.ttf`.
 Run `jai build_respack.jai` in `../pxl` to build the optimized Respack tool.
-For desktop, also run `jai build.jai` in `../pxl` to build the host.
+For desktop debugging, also run `jai build.jai` in `../pxl` to build the host.
 Rebuild the tools when the framework or Jai compiler changes.
 
 ### Build scripts
@@ -32,6 +32,8 @@ build. Desktop debug runs reload original asset edits while playing.
 | `jai build_assets.jai` | Rebuilds changed audio, font and sprite inputs into `build/assets/` and packs the result into `build/res.pak`. |
 | `jai build_desktop.jai` | Compiles `src/main.jai` into `build/desktop/game.dll` or `build/desktop/game.so` and stages notices. The debug host reads `build/assets/` directly. |
 | `jai build_desktop.jai - reload` | Recompiles only the game library during play. Requires an existing desktop build and leaves mounted resources untouched. |
+| `jai build_desktop.jai - release` | Builds the optimized game and runtime as `build/desktop-release/workshop.exe` or `build/desktop-release/workshop` and stages SDL3, `res.pak` and notices. |
+| `jai build_desktop.jai - release --hot-reload` | Builds an optimized game library in `build/desktop-release-hot/` for the matching optimized PXL host. |
 | `jai build_web.jai` | Builds the optimized WASM64 game in `build/web/` and creates `build/web.zip` for portal upload. Requires Python 3. |
 
 [build_common.jai](build_common.jai) is shared by the desktop and web builds.
@@ -44,7 +46,28 @@ The asset build reports progress and total elapsed time. Use
 Delete `build/asset-cache/` to force fresh generation. The build owns and
 prunes `build/assets/`.
 
-### Build and run
+### Desktop release
+
+After building assets, run `jai build_desktop.jai - release`, then launch
+`.\build\desktop-release\workshop.exe` on Windows or
+`./build/desktop-release/workshop` on Linux. This runs independently of
+the debug host and game library. Rebuild the release after changing code
+or rebuilding assets.
+
+### Debugging an optimized build
+
+Run `jai build.jai - release --hot-reload` in `../pxl` once to build the
+optimized host. From the sample directory, run `jai build_assets.jai` and
+`jai build_desktop.jai - release --hot-reload`. Launch with:
+
+- Linux: `../pxl/build/desktop-release-hot/pxl ./build/desktop-release-hot/game.so`
+- Windows: `..\pxl\build\desktop-release-hot\pxl.exe .\build\desktop-release-hot\game.dll`
+
+Code and asset edits reload automatically. For a manual library rebuild use
+`jai build_desktop.jai - reload-release`. Confirm any fix in the standalone
+release, which loads packed assets and combines the game and runtime.
+
+### Desktop debug
 
 **Windows x64** (PowerShell, with the Windows SDK and MSVC tools):
 
@@ -63,7 +86,9 @@ jai build_desktop.jai -quiet
 Keep SDL3 beside the host in `../pxl/build`. For a packed `--no-reload`
 run, copy `build/res.pak` beside `game.dll` or `game.so` first.
 
-While playing in a desktop debug build, save a `.jai` file to recompile
+### Live editing
+
+In either host build, save a `.jai` file to recompile
 the game library. Keep `jai` on the host's PATH. Press **Shift-F1** for help,
 **Shift-F5** to toggle automatic compilation, or **Shift-~** for the log.
 Compiler errors appear in the terminal. Fix the error and save again.
@@ -71,14 +96,15 @@ Compiler errors appear in the terminal. Fix the error and save again.
 The host keeps the board, score, timers and playback when `Game_State` is
 compatible. Changing its layout or bumping `game.state_version` resets the game
 to the title screen. With automatic compilation off, run
-`jai build_desktop.jai - reload` to rebuild just the library. Pass
+`jai build_desktop.jai - reload` for debug or `jai build_desktop.jai - reload-release`
+for optimized builds to rebuild just the library. Pass
 `--no-reload` before the library path to disable all watchers.
 
 Edit a source PNG, WAV, `workshop.sp` or the font in `resources/` to trigger
 `jai build_assets.jai` automatically. The host keeps the current game
 and assets on a failed build. The `assets_reloaded` callback logs changes.
 
-**Browser** (WASM64 and WebGL 1):
+### Browser (WASM64 and WebGL 1)
 
 The web build uses Python 3 (`py -3` on Windows, `python3` on Linux) to
 create `build/web.zip`. Upload this ZIP to the portal as an HTML5 game.
@@ -122,7 +148,7 @@ Landscape orientation works best on phones. Serve `.wasm` as
 - [resources/sounds/](resources/sounds/) contains the looping waltz and five
   sound effects. Each WAV is copied unchanged to the root of `build/assets/`.
 
-Keep the contents of `build/desktop/` or `build/web/` together, including
+Keep the contents of `build/desktop-release/` or `build/web/` together, including
 `THIRD_PARTY_NOTICES.txt`. These builds are for internal testing. The asset tool,
 intermediate files and other PXL test resources aren't required to play.
 The splash uses BadCastle branding; review permissions before redistribution.
