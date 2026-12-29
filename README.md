@@ -141,7 +141,7 @@ Landscape orientation works best on phones. Serve `.wasm` as
 - [src/puzzle.jai](src/puzzle.jai) handles the seven tetrominoes (I, O, T, S, Z, J, L), wall and
   floor adjustments, shadow position, compaction, orders and scoring.
 - [src/paint.jai](src/paint.jai) draws the workshop, controls, orders, pieces and
-  wood chips with `PXL.draw_sprite`. Text and progress indicators stay dynamic.
+  wood chips with `PXL.Draw.sprite`. Text and progress indicators stay dynamic.
 - [resources/workshop.sp](resources/workshop.sp) packs the PNGs in
   [resources/sprites/](resources/sprites/) into one atlas. To replace a sprite,
   keep the filename and dimensions and save the PNG while playing.

@@ -63,7 +63,7 @@ else {
 
 assets_reloaded :: (state: *Game_State, changes: []PXL.Asset_Change) {
     for changes {
-        PXL.log_msg(.INFO, "Workshop", "Asset %: %", it.kind, it.path);
+        PXL.Log.msg(.INFO, "Workshop", "Asset %: %", it.kind, it.path);
 
         if it.asset == atlas {
             for *tiles {
@@ -72,10 +72,10 @@ assets_reloaded :: (state: *Game_State, changes: []PXL.Asset_Change) {
         }
 
         if it.asset == waltz && state.music_started {
-            state.music = PXL.audio_play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
+            state.music = PXL.Audio.play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
 
             if state.mode != .PLAY {
-                PXL.audio_pause(state.music);
+                PXL.Audio.pause(state.music);
             }
         }
     }
@@ -83,15 +83,15 @@ assets_reloaded :: (state: *Game_State, changes: []PXL.Asset_Change) {
 
 before_reload :: (state: *Game_State, restarting: bool) {
     if restarting && state.music_started {
-        PXL.audio_stop(state.music);
+        PXL.Audio.stop(state.music);
     }
 }
 
 after_reload :: (state: *Game_State, restarting: bool) {
-    bind_assets(PXL.asset_find);
+    bind_assets(PXL.Assets.find);
 
     if restarting {
-        PXL.audio_set_master_volume(1);
+        PXL.Audio.set_master_volume(1);
         read_best(state);
     }
 }
@@ -101,21 +101,21 @@ start :: (state: *Game_State) -> PXL.Result {
         web_loading(true);
     }
 
-    PXL.window_set_title("Timber & Twine");
-    PXL.window_set_logical_coords(.{}, .{1120, 760});
-    PXL.set_fixed_fps(0);
-    PXL.input_simulate_dpad_with_analog(.FOUR_WAY);
+    PXL.Window.set_title("Timber & Twine");
+    PXL.Window.set_logical_coords(.{}, .{1120, 760});
+    PXL.Time.set_fixed_fps(0);
+    PXL.Input.simulate_dpad_with_analog(.FOUR_WAY);
 
-    result := PXL.asset_add_pack();
+    result := PXL.Assets.add_pack();
 
     if result != .SUCCESS {
         return result;
     }
 
-    bind_assets(PXL.asset_load);
+    bind_assets(PXL.Assets.load);
     read_best(state);
 
-    return PXL.window_set_res(1120, 760);
+    return PXL.Window.set_res(1120, 760);
 }
 
 bind_assets :: (lookup: (string) -> *PXL.Asset) {
@@ -131,7 +131,7 @@ bind_assets :: (lookup: (string) -> *PXL.Asset) {
 
 read_best :: (using state: *Game_State) {
     data: [8]u8;
-    status, n := PXL.record_read("best", 0, data);
+    status, n := PXL.Record.read("best", 0, data);
 
     if status == .SUCCESS && n == 8 {
         memcpy(*best, data.data, 8);
@@ -144,7 +144,7 @@ read_best :: (using state: *Game_State) {
 
 // Open with a small joinery exercise. The first beam fits the middle slot.
 reset :: (using state: *Game_State) {
-    bench = opening_bench(cast, no_check(u32)PXL.time_get_ticks() + 73);
+    bench = opening_bench(cast, no_check(u32)PXL.Time.get_ticks() + 73);
     gravity = 0;
     lock_time = 0;
     sparkle = 0;
@@ -174,10 +174,10 @@ place :: (using state: *Game_State) {
             chips[i].kind = 0;
         }
 
-        PXL.audio_play(bell, pitch = ifx celebrate then 1.26 else 1.0);
+        PXL.Audio.play(bell, pitch = ifx celebrate then 1.26 else 1.0);
     }
     else {
-        PXL.audio_play(join, pitch = 0.9 + 0.03 * cast(float)bench.next.kind);
+        PXL.Audio.play(join, pitch = 0.9 + 0.03 * cast(float)bench.next.kind);
     }
 
     gravity = 0;
@@ -188,30 +188,30 @@ place :: (using state: *Game_State) {
 
         best = bench.score;
         memcpy(data.data, *best, 8);
-        PXL.record_write("best", 0, data);
+        PXL.Record.write("best", 0, data);
     }
 
     if bench.full {
         mode = .OVER;
-        PXL.audio_pause(music);
-        PXL.audio_play(finish);
+        PXL.Audio.pause(music);
+        PXL.Audio.play(finish);
     }
 }
 
 key :: (k: PXL.Scancode) -> bool {
-    return PXL.input_scancode_pressed(k);
+    return PXL.Input.scancode_pressed(k);
 }
 
 pad :: (b: PXL.Gamepad_Button) -> bool {
-    return PXL.input_gamepad_button_pressed(0, b);
+    return PXL.Input.gamepad_button_pressed(0, b);
 }
 
 held :: (k: PXL.Scancode, b: PXL.Gamepad_Button) -> bool {
-    return key(k) || PXL.input_scancode_down(k) || pad(b) || PXL.input_gamepad_button_down(0, b);
+    return key(k) || PXL.Input.scancode_down(k) || pad(b) || PXL.Input.gamepad_button_down(0, b);
 }
 
 over :: (r: PXL.Rect, origin: PXL.Vector2) -> bool {
-    p := PXL.input_mouse_pos();
+    p := PXL.Input.mouse_pos();
     p.x -= origin.x;
     p.y -= origin.y;
 
@@ -219,7 +219,7 @@ over :: (r: PXL.Rect, origin: PXL.Vector2) -> bool {
 }
 
 pressed :: (r: PXL.Rect, origin: PXL.Vector2 = toolbar_origin) -> bool {
-    return over(r, origin) && PXL.input_mouse_pressed(.LEFT);
+    return over(r, origin) && PXL.Input.mouse_pressed(.LEFT);
 }
 
 toolbar_origin :: PXL.Vector2.{345, 674};
@@ -248,9 +248,9 @@ update :: (using state: *Game_State) {
     }
 
     if mode == .LOADING {
-        assert(!PXL.asset_errors_present(), "Failed to load workshop assets");
+        assert(!PXL.Assets.errors_present(), "Failed to load workshop assets");
 
-        if PXL.asset_load_progress() < 1 {
+        if PXL.Assets.load_progress() < 1 {
             return;
         }
 
@@ -262,26 +262,26 @@ update :: (using state: *Game_State) {
         }
     }
 
-    if !PXL.input_gamepad_assigned(0) {
-        for PXL.input_get_gamepads() {
-            if PXL.input_gamepad_assign(it.joystick_id, 0) == .SUCCESS {
+    if !PXL.Input.gamepad_assigned(0) {
+        for PXL.Input.get_gamepads() {
+            if PXL.Input.gamepad_assign(it.joystick_id, 0) == .SUCCESS {
                 break;
             }
         }
     }
 
     if key(.F) {
-        if PXL.window_get_fullscreen() == .WINDOWED {
-            PXL.window_set_fullscreen(.FULLSCREEN_BORDERLESS);
+        if PXL.Window.get_fullscreen() == .WINDOWED {
+            PXL.Window.set_fullscreen(.FULLSCREEN_BORDERLESS);
         }
         else {
-            PXL.window_set_fullscreen(.WINDOWED);
+            PXL.Window.set_fullscreen(.WINDOWED);
         }
     }
 
     if key(.M) || pad(.BACK) || pressed(mute_box) {
         muted = !muted;
-        PXL.audio_set_master_volume(ifx muted then 0.0 else 1.0);
+        PXL.Audio.set_master_volume(ifx muted then 0.0 else 1.0);
     }
 
     confirm = key(.RETURN) || key(.SPACE) || pad(.SOUTH) || pressed(action_box, dialog_origin);
@@ -294,14 +294,14 @@ update :: (using state: *Game_State) {
             }
 
             if !music_started {
-                music = PXL.audio_play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
+                music = PXL.Audio.play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
                 music_started = true;
             }
             else {
-                PXL.audio_resume(music);
+                PXL.Audio.resume(music);
             }
 
-            PXL.audio_play(click);
+            PXL.Audio.play(click);
             mode = .PLAY;
         }
 
@@ -311,7 +311,7 @@ update :: (using state: *Game_State) {
     if mode == .PAUSED {
         if pause || confirm {
             mode = .PLAY;
-            PXL.audio_resume(music);
+            PXL.Audio.resume(music);
         }
 
         return;
@@ -319,12 +319,12 @@ update :: (using state: *Game_State) {
 
     if pause {
         mode = .PAUSED;
-        PXL.audio_pause(music);
+        PXL.Audio.pause(music);
 
         return;
     }
 
-    dt = min(PXL.time_delta(), 0.08);
+    dt = min(PXL.Time.delta(), 0.08);
     toast -= dt;
     sparkle -= dt;
 
@@ -336,7 +336,7 @@ update :: (using state: *Game_State) {
         }
     }
 
-    pointer = PXL.input_mouse_pressed(.LEFT) || PXL.input_mouse_down(.LEFT);
+    pointer = PXL.Input.mouse_pressed(.LEFT) || PXL.Input.mouse_down(.LEFT);
     dir = 0;
 
     if held(.LEFT, .DPAD_LEFT) || (pointer && over(button(0), toolbar_origin)) {
@@ -351,7 +351,7 @@ update :: (using state: *Game_State) {
 
     if dir && (dir != last_direction || repeat_time <= 0) {
         if slide(*bench, dir, 0) {
-            PXL.audio_play(tap);
+            PXL.Audio.play(tap);
         }
 
         repeat_time = ifx dir != last_direction then 0.21 else 0.082;
@@ -361,7 +361,7 @@ update :: (using state: *Game_State) {
 
     if key(.UP) || key(.X) || pad(.DPAD_UP) || pad(.SOUTH) || pressed(button(2)) {
         if turn(*bench) {
-            PXL.audio_play(click);
+            PXL.Audio.play(click);
         }
     }
 
