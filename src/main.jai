@@ -43,8 +43,61 @@ Chip :: struct {
 game :: PXL.Game_Description(Game_State).{
     org = "BadCastle", name = "Timber and Twine",
     init = start, update = update, render = paint,
+    command = command,
     before_reload = before_reload, after_reload = after_reload, assets_reloaded = assets_reloaded
 };
+
+#if PXL.STANDALONE {
+    command :: null;
+}
+else {
+    command :: (state: *Game_State, cmd: *PXL.Command) {
+        b := *state.bench;
+
+        if cmd.name == {
+            case "help";
+                for string.["observe", "score", "board", "reset [seed]"] {
+                    PXL.Cmd.reply(cmd, it);
+                }
+
+            case "observe";
+                PXL.Cmd.reply_object(cmd, "mode", state.mode, "score", b.score, "orders", b.orders,
+                    "piece", b.current, "x", b.x, "y", b.y, "next", b.next, "board", b.board);
+
+            case "score";
+                PXL.Cmd.reply(cmd, b.score);
+
+            case "board";
+                PXL.Cmd.reply(cmd, b.board);
+
+            case "reset";
+                if state.mode == .LOADING {
+                    PXL.Cmd.error(cmd, "Wait for assets and step one update before resetting");
+
+                    return;
+                }
+
+                seed, ok := PXL.Cmd.arg_int(cmd, 0);
+
+                if cmd.args.count && (!ok || seed <= 0 || seed > 0xffffffff || cmd.args.count != 1) {
+                    PXL.Cmd.error(cmd, "Expected a positive 32-bit seed");
+
+                    return;
+                }
+
+                reset(state);
+
+                if ok {
+                    b.* = opening_bench(xx seed);
+                }
+
+                state.mode = .PLAY;
+
+            case;
+                PXL.Cmd.error(cmd, "Unknown command: %", cmd.name);
+        }
+    }
+}
 
 #if OS == .WASM {
     web_loading :: (active: bool) #foreign;
@@ -158,6 +211,10 @@ place :: (using state: *Game_State) {
     before := bench.orders;
     shelves: [4]Shelf;
     rows := settle(*bench, shelves);
+
+    #if !PXL.STANDALONE {
+        PXL.Cmd.event_object("piece_placed", "rows", rows, "score", bench.score);
+    }
 
     if rows {
         sparkle = 0.72;

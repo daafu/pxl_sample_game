@@ -33,7 +33,7 @@ build. Desktop debug runs reload original asset edits while playing.
 | `jai build_desktop.jai` | Compiles `src/main.jai` into `build/desktop/game.dll` or `build/desktop/game.so` and stages notices. The debug host reads `build/assets/` directly. |
 | `jai build_desktop.jai - reload` | Recompiles only the game library during play. Requires an existing desktop build and leaves mounted resources untouched. |
 | `jai build_desktop.jai - release` | Builds the optimized game and runtime as `build/desktop-release/workshop.exe` or `build/desktop-release/workshop` and stages SDL3, `res.pak` and notices. |
-| `jai build_desktop.jai - release --hot-reload` | Builds an optimized game library in `build/desktop-release-hot/` for the matching optimized PXL host. |
+| `jai build_desktop.jai - release-test` | Builds an optimized game library in `build/desktop-release-test/` for the matching optimized PXL host. |
 | `jai build_web.jai` | Builds the optimized WASM64 game in `build/web/` and creates `build/web.zip` for portal upload. Requires Python 3. |
 
 [build_common.jai](build_common.jai) is shared by the desktop and web builds.
@@ -56,16 +56,44 @@ or rebuilding assets.
 
 ### Debugging an optimized build
 
-Run `jai build.jai - release --hot-reload` in `../pxl` once to build the
+Run `jai build.jai - release-test` in `../pxl` once to build the
 optimized host. From the sample directory, run `jai build_assets.jai` and
-`jai build_desktop.jai - release --hot-reload`. Launch with:
+`jai build_desktop.jai - release-test`. Launch with:
 
-- Linux: `../pxl/build/desktop-release-hot/pxl ./build/desktop-release-hot/game.so`
-- Windows: `..\pxl\build\desktop-release-hot\pxl.exe .\build\desktop-release-hot\game.dll`
+- Linux: `../pxl/build/desktop-release-test/pxl ./build/desktop-release-test/game.so`
+- Windows: `..\pxl\build\desktop-release-test\pxl.exe .\build\desktop-release-test\game.dll`
 
 Code and asset edits reload automatically. For a manual library rebuild use
 `jai build_desktop.jai - reload-release`. Confirm any fix in the standalone
 release, which loads packed assets and combines the game and runtime.
+
+### Automated control
+
+Launch `../pxl/build/pxl --paused ./build/desktop/game.so` or use the
+matching `release-test` paths above. On Windows use `pxl.exe` and
+`game.dll`. In another terminal, from this directory:
+
+```sh
+../pxl/build/tools/pxl_ctrl --batch <<'END'
+wait_assets --group 1
+update_step
+game reset 12345
+key_tap LEFT
+update_step 2
+key_tap SPACE
+frame_step 2
+game observe
+events
+screenshot --out workshop.png
+END
+```
+
+The first update leaves the loading screen. `game reset [seed]` starts
+play, `game board` returns the grid and `game score` returns a number.
+`game observe` includes the board, pieces, position, mode, orders and
+score. Placing a piece emits `piece_placed` with rows cleared and score.
+Send `resume` to return to keyboard, mouse and controller play, or `quit`
+to close the game. `--script FILE` accepts the same lines on both platforms.
 
 ### Desktop debug
 

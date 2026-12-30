@@ -100,17 +100,17 @@ sample :: (web: bool) {
 
     out := ifx web then "build/web" else "build/desktop";
 
-    if !web && (hot_release(opt) || (args.count == 1 && args[0] == "reload-release")) {
+    if !web && (release_test(opt) || (args.count == 1 && args[0] == "reload-release")) {
         optimize_desktop(*opt);
-        out = HOT_RELEASE_DIR;
+        out = RELEASE_TEST_DIR;
     }
 
     assert(make_directory_if_it_does_not_exist(out, recursive = true));
     opt.output_path = out;
 
-    if !web && args.count && !hot_release(opt) {
+    if !web && args.count && !release_test(opt) {
         assert(args.count == 1 && (args[0] == "reload" || args[0] == "reload-release"),
-            "Expected: jai build_desktop.jai [- reload | reload-release | release [--hot-reload]]");
+            "Expected: jai build_desktop.jai [- reload | reload-release | release | release-test]");
         build_game_library(opt, "src/main.jai");
 
         return;
