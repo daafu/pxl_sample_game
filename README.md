@@ -5,8 +5,9 @@ pieces to earn a row toward a customer order. The first beam already lines
 up with the gap: press **Space** to start, then **Space** again to drop it.
 
 The first three orders are a birdhouse (two rows), a footstool (three) and
-a bookcase (four). Each delivery sweeps the lowest remaining row, awards
-300 points and speeds up the workshop. Extra completed rows carry over.
+a bookcase (four). Only full rows disappear. Each row above drops one
+space for every cleared row below it. Each delivery awards 300 points
+and speeds up the workshop. Extra completed rows carry over.
 Each placement earns 5 points, plus 100 times the square of the rows
 cleared. Consecutive scoring placements add 25 points per extra link.
 The shift ends when a new piece can't fit. Play again to beat your best.

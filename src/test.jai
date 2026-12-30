@@ -61,14 +61,17 @@ check :: () {
     assert(settle(*b) == 2);
     assert(b.orders == 1 && b.shelves == 0 && b.score == 705);
 
-    for b.board {
-        for it {
-            assert(!it);
+    // The lone block above the two cleared rows survives the delivery.
+    for row, y: b.board {
+        for kind, x: row {
+            expected := ifx y == ROWS - 1 && x == 0 then 2 else 0;
+            assert(kind == expected);
         }
     }
 
     for seed: 1..100 {
         b = new_bench(xx seed);
+        expected_blocks := 0;
 
         for i: 1..1000 {
             if b.full {
@@ -82,7 +85,19 @@ check :: () {
             slide(*b, i % 7 - 3, 0);
             b.y = landing(*b);
             assert(fits(*b, b.current, b.x, b.y) && !fits(*b, b.current, b.x, b.y + 1));
-            settle(*b);
+            cleared := settle(*b);
+            expected_blocks += 4 - cleared * COLS;
+            blocks := 0;
+
+            for row: b.board {
+                for kind: row {
+                    if kind {
+                        blocks += 1;
+                    }
+                }
+            }
+
+            assert(blocks == expected_blocks);
         }
 
         assert(b.full);

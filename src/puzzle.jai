@@ -170,8 +170,7 @@ landing :: (b: *Bench) -> int {
     return y;
 }
 
-// Compact from the bottom. A completed order also sweeps one unfinished
-// shelf off the bench, giving the player more headroom for the next order.
+// Save completed rows for the particle effect before compacting the board.
 Shelf :: struct {
     y: int;
     pieces: [COLS]int;
@@ -226,12 +225,6 @@ settle :: (b: *Bench, shelves: []Shelf = .{}) -> int {
         b.shelves -= goal(b.orders);
         b.orders += 1;
         b.score += 300;
-
-        for < y: 1..ROWS - 1 {
-            b.board[y] = b.board[y - 1];
-        }
-
-        b.board[0] = empty;
     }
 
     spawn(b);
