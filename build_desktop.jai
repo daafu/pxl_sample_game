@@ -1,3 +1,3 @@
-#load "build_common.jai";
+#load "../pxl/build_scripts/game.jai";
 
-#run sample(false);
+#run build_game_desktop("workshop");

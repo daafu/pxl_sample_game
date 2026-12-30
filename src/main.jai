@@ -254,7 +254,11 @@ place :: (using state: *Game_State) {
 
         best = bench.score;
         memcpy(data.data, *best, 8);
-        PXL.Record.write("best", 0, data);
+        result := PXL.Record.replace("best", data);
+
+        if result != .SUCCESS {
+            PXL.Log.msg(.WARN, "Workshop", "Could not save high score: %", result);
+        }
     }
 
     if bench.full {

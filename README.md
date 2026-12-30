@@ -37,9 +37,9 @@ build. Desktop debug runs reload original asset edits while playing.
 | `jai build_desktop.jai - release-test` | Builds an optimized game library in `build/desktop-release-test/` for the matching optimized PXL host. |
 | `jai build_web.jai` | Builds the optimized WASM64 game in `build/web/` and creates `build/web.zip` for portal upload. Requires Python 3. |
 
-[build_common.jai](build_common.jai) is shared by the desktop and web builds.
-It sets up compiler workspaces, copies the existing pack and runtime files,
-and packages the web build. Run `jai src/test.jai -quiet` to check the
+Both builds load `../pxl/build_scripts/game.jai`. PXL configures the compiler,
+stages the pack and runtime files, and packages the web build. The game
+owns its asset recipes in `build_assets.jai`. Run `jai src/test.jai -quiet` to check the
 puzzle simulation independently of the game builds.
 
 The asset build reports progress and total elapsed time. Use

@@ -2,8 +2,7 @@
 S :: #import "String";
 
 #run {
-    set_build_options_dc(.{do_output = false});
-    asset_build_start(ifx OS == .WINDOWS then "../pxl/build/tools/respack.exe" else "../pxl/build/tools/respack");
+    asset_build_start();
     defer asset_build_finish();
 
     for file: file_list("resources/sounds") {
