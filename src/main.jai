@@ -118,15 +118,17 @@ start :: (state: *Game_State) -> PXL.Result {
     return PXL.Window.set_res(1120, 760);
 }
 
-bind_assets :: (lookup: (string) -> *PXL.Asset) {
-    atlas = lookup("workshop.sp");
-    font = lookup("apl333.fnt");
-    waltz = lookup("waltz.wav");
-    tap = lookup("tap.wav");
-    click = lookup("turn.wav");
-    join = lookup("join.wav");
-    bell = lookup("bell.wav");
-    finish = lookup("finish.wav");
+WORKSHOP_ASSETS :: 1;
+
+bind_assets :: (lookup: (int, string) -> *PXL.Asset) {
+    atlas = lookup(WORKSHOP_ASSETS, "workshop.sp");
+    font = lookup(WORKSHOP_ASSETS, "apl333.fnt");
+    waltz = lookup(WORKSHOP_ASSETS, "waltz.wav");
+    tap = lookup(WORKSHOP_ASSETS, "tap.wav");
+    click = lookup(WORKSHOP_ASSETS, "turn.wav");
+    join = lookup(WORKSHOP_ASSETS, "join.wav");
+    bell = lookup(WORKSHOP_ASSETS, "bell.wav");
+    finish = lookup(WORKSHOP_ASSETS, "finish.wav");
 }
 
 read_best :: (using state: *Game_State) {
@@ -250,7 +252,7 @@ update :: (using state: *Game_State) {
     if mode == .LOADING {
         assert(!PXL.Assets.errors_present(), "Failed to load workshop assets");
 
-        if PXL.Assets.load_progress() < 1 {
+        if PXL.Assets.load_progress(WORKSHOP_ASSETS) < 1 {
             return;
         }
 
