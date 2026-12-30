@@ -1,36 +1,9 @@
 #load "../pxl/build_scripts/assets.jai";
-S :: #import "String";
 
 #run {
-    asset_build_start();
-    defer asset_build_finish();
-
-    for file: file_list("resources/sounds") {
-        if !S.ends_with_nocase(file, ".wav") {
-            continue;
-        }
-
-        name := S.path_filename(file);
-        changed, folder := asset_step(tprint("sounds/%", name), .[file]);
-
-        if changed {
-            assert(copy_file(file, tprint("%/%", folder, name)));
-        }
-    }
-
-    dirty, out := asset_step("font", .["resources/fonts/APL333.ttf"]);
-
-    if dirty {
-        respack("font", "resources/fonts/APL333.ttf", tprint("%/apl333.png", out), tprint("%/apl333.fnt", out), "40", "8");
-    }
-
-    dirty, out = asset_step("workshop", .["resources/workshop.sp", "resources/sprites"]);
-
-    if dirty {
-        folder := tprint("%/workshop", out);
-        respack("spritepack", "resources/workshop.sp", folder);
-        respack("premultalpha", folder);
-    }
-
-    asset_build_commit();
+    assets_begin("resources");
+    assets_audio("sounds/*.wav", "");
+    assets_font("fonts/APL333.ttf", "apl333", size = 40, range = 8);
+    assets_spritepack("workshop.sp");
+    assets_build();
 }

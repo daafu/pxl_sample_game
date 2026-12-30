@@ -44,7 +44,8 @@ puzzle simulation independently of the game builds.
 
 The asset build reports progress and total elapsed time. Use
 `jai build_assets.jai -quiet - --quiet` to suppress progress and compiler output.
-Delete `build/asset-cache/` to force fresh generation. The build owns and
+Use `jai build_assets.jai - explain` for cache decisions or
+`jai build_assets.jai - clean` to force fresh generation. The build owns and
 prunes `build/assets/`.
 
 ### Desktop release
