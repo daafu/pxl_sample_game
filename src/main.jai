@@ -40,17 +40,31 @@ Chip :: struct {
     kind: int;
 }
 
-game :: PXL.Game_Description(Game_State).{
+base_game :: PXL.Game_Description(Game_State).{
     org = "BadCastle", name = "Timber and Twine",
-    init = start, update = update, render = paint,
-    command = command,
-    before_reload = before_reload, after_reload = after_reload, assets_reloaded = assets_reloaded
+    init = start, update = update, render = paint
 };
 
-#if PXL.STANDALONE {
-    command :: null;
+#if OS == .WASM {
+    web_loading :: (active: bool) #foreign;
+}
+
+#if !PXL.DEVELOPMENT {
+    game :: base_game;
 }
 else {
+    S :: #import "String";
+
+    game :: #run -> PXL.Game_Description(Game_State) {
+        result := base_game;
+        result.command = command;
+        result.before_reload = before_reload;
+        result.after_reload = after_reload;
+        result.assets_reloaded = assets_reloaded;
+
+        return result;
+    };
+
     command :: (state: *Game_State, cmd: *PXL.Command) {
         b := *state.bench;
 
@@ -97,13 +111,6 @@ else {
                 PXL.Cmd.error(cmd, "Unknown command: %", cmd.name);
         }
     }
-}
-
-#if OS == .WASM {
-    web_loading :: (active: bool) #foreign;
-}
-else {
-    S :: #import "String";
 
     development :: PXL.Development.{
         source_root = #run S.path_strip_filename(S.trim_right(#filepath, "/\\")),
@@ -112,40 +119,40 @@ else {
         assets = .{source_root = "resources", output_root = "build/assets",
             command = .["jai", "build_assets.jai", "-quiet", "-", "--quiet"]}
     };
-}
 
-assets_reloaded :: (state: *Game_State, changes: []PXL.Asset_Change) {
-    for changes {
-        PXL.Log.msg(.INFO, "Workshop", "Asset %: %", it.kind, it.path);
+    assets_reloaded :: (state: *Game_State, changes: []PXL.Asset_Change) {
+        for changes {
+            PXL.Log.msg(.INFO, "Workshop", "Asset %: %", it.kind, it.path);
 
-        if it.asset == atlas {
-            for *tiles {
-                it.* = .{};
+            if it.asset == atlas {
+                for *tiles {
+                    it.* = .{};
+                }
             }
-        }
 
-        if it.asset == waltz && state.music_started {
-            state.music = PXL.Audio.play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
+            if it.asset == waltz && state.music_started {
+                state.music = PXL.Audio.play(waltz, domain = 1, looping = true, priority = 100, volume = 0.68);
 
-            if state.mode != .PLAY {
-                PXL.Audio.pause(state.music);
+                if state.mode != .PLAY {
+                    PXL.Audio.pause(state.music);
+                }
             }
         }
     }
-}
 
-before_reload :: (state: *Game_State, restarting: bool) {
-    if restarting && state.music_started {
-        PXL.Audio.stop(state.music);
+    before_reload :: (state: *Game_State, restarting: bool) {
+        if restarting && state.music_started {
+            PXL.Audio.stop(state.music);
+        }
     }
-}
 
-after_reload :: (state: *Game_State, restarting: bool) {
-    bind_assets(PXL.Assets.find);
+    after_reload :: (state: *Game_State, restarting: bool) {
+        bind_assets(PXL.Assets.find);
 
-    if restarting {
-        PXL.Audio.set_master_volume(1);
-        read_best(state);
+        if restarting {
+            PXL.Audio.set_master_volume(1);
+            read_best(state);
+        }
     }
 }
 
@@ -212,7 +219,7 @@ place :: (using state: *Game_State) {
     shelves: [4]Shelf;
     rows := settle(*bench, shelves);
 
-    #if !PXL.STANDALONE {
+    #if PXL.DEVELOPMENT {
         PXL.Cmd.event_object("piece_placed", "rows", rows, "score", bench.score);
     }
 
